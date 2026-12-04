@@ -14,9 +14,9 @@ function isLocalHost(): boolean {
 /** Local CRA proxy; AWS chal-api when served from GitHub Pages or another host. */
 export const CHAL_API = isLocalHost() ? LOCAL_CHAL_API : AWS_CHAL_API;
 
-function chalApiSignal(signal?: AbortSignal | null): AbortSignal | undefined {
+function chalApiSignal(signal?: AbortSignal | null, timeoutMs: number = CHAL_API_TIMEOUT_MS): AbortSignal | undefined {
     const timeout = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
-        ? AbortSignal.timeout(CHAL_API_TIMEOUT_MS)
+        ? AbortSignal.timeout(timeoutMs)
         : undefined;
     if (!timeout) return signal ?? undefined;
     if (!signal) return timeout;
@@ -33,9 +33,13 @@ function chalApiSignal(signal?: AbortSignal | null): AbortSignal | undefined {
 }
 
 /** fetch against chal-api. Waits up to CHAL_API_TIMEOUT_MS, and still honors a caller abort signal. */
-export function chalFetch(path: string, init: RequestInit = {}): Promise<Response> {
+export function chalFetch(
+    path: string,
+    init: RequestInit = {},
+    timeoutMs: number = CHAL_API_TIMEOUT_MS,
+): Promise<Response> {
     return fetch(`${CHAL_API}${path}`, {
         ...init,
-        signal: chalApiSignal(init.signal),
+        signal: chalApiSignal(init.signal, timeoutMs),
     });
 }

@@ -132,7 +132,7 @@ export function classifyGettableNess(
   ) {
     return GETTABLE_MAYBE;
   }
-  if (familiarity === "Obscure") {
+  if (familiarity === "Obscure" || familiarity === "Dialectical") {
     return GETTABLE_NOT;
   }
   return GETTABLE_MAYBE;
@@ -154,7 +154,7 @@ export function classifyDesirability(
   extras: Omit<ClassifyDesirabilityInput, "qualityBucket" | "hasAvoidTag"> = {},
 ): Desirability {
   const crosswordBucket = extras.crosswordBucket;
-  if (crosswordBucket === "Contrived" || hasAvoidTag) {
+  if (crosswordBucket === "Theme Answer" || crosswordBucket === "Contrived" || hasAvoidTag) {
     return DESIRABILITY_AVOID;
   }
   if (crosswordBucket === "Convenient" || crosswordBucket === "Uncommon Derivation" || extras.hasSensitiveTag) {

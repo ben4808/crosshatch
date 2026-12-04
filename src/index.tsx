@@ -4,10 +4,20 @@ import 'bootstrap/dist/css/bootstrap.css';
 
 const isMagicApp = /^\/app(\/|$)/.test(window.location.pathname);
 const isExplorerApp = /^\/explorer(\/|$)/.test(window.location.pathname);
+const isImproverApp = /^\/improver(\/|$)/.test(window.location.pathname);
 const root = document.getElementById('root');
 
 // Load each app lazily so the crossword editor's styles and globals don't leak into the mini-apps.
-if (isExplorerApp) {
+if (isImproverApp) {
+  import('./improver/ImproverApp').then(({ default: ImproverApp }) => {
+    ReactDOM.render(
+      <React.StrictMode>
+        <ImproverApp />
+      </React.StrictMode>,
+      root
+    );
+  });
+} else if (isExplorerApp) {
   import('./explorer/ExplorerApp').then(({ default: ExplorerApp }) => {
     ReactDOM.render(
       <React.StrictMode>

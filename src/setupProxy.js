@@ -12,7 +12,7 @@ const CHAL_API_URL = (process.env.CHAL_API_URL || "http://localhost:3002").repla
 /** Matches chal-api's /makeAICall socket timeout. Longer than Node fetch's old 30s header timeout. */
 const CHAL_API_TIMEOUT_MS = 2 * 60 * 1000;
 
-function forwardToChalApi(targetUrl, method, body) {
+function forwardToChalApi(targetUrl, method, body, timeoutMs) {
   return new Promise((resolve, reject) => {
     const url = new URL(targetUrl);
     const lib = url.protocol === "https:" ? https : http;
@@ -43,8 +43,8 @@ function forwardToChalApi(targetUrl, method, body) {
         });
       },
     );
-    req.setTimeout(CHAL_API_TIMEOUT_MS, () => {
-      req.destroy(new Error(`chal-api timed out after ${CHAL_API_TIMEOUT_MS / 1000}s`));
+    req.setTimeout(timeoutMs, () => {
+      req.destroy(new Error(`chal-api timed out after ${timeoutMs / 1000}s`));
     });
     req.on("error", reject);
     if (body != null) req.write(body);
@@ -55,14 +55,16 @@ function forwardToChalApi(targetUrl, method, body) {
 /** Forward /chal-api/* to chal-api's /api/* (DB and AI calls). */
 function handleChalApiRoutes(app) {
   app.use("/chal-api", async (req, res) => {
-    req.setTimeout(CHAL_API_TIMEOUT_MS);
-    res.setTimeout(CHAL_API_TIMEOUT_MS);
+    const timeoutMs = req.url.startsWith("/improver") ? 11 * 60 * 1000 : CHAL_API_TIMEOUT_MS;
+    req.setTimeout(timeoutMs);
+    res.setTimeout(timeoutMs);
     try {
       const hasBody = req.method !== "GET" && req.method !== "HEAD";
       const upstream = await forwardToChalApi(
         `${CHAL_API_URL}/api${req.url}`,
         req.method,
         hasBody ? JSON.stringify(req.body || {}) : undefined,
+        timeoutMs,
       );
       res.statusCode = upstream.statusCode;
       res.setHeader("Content-Type", upstream.contentType);

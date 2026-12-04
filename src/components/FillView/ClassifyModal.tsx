@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { chalFetch } from "../../lib/chalApi";
 import { rescoreAllSectionCandidates } from "../../lib/section";
 import { applyCrosswordListRatings, rebuildWordIndex, removeCrosswordListWord } from "../../lib/wordList";
@@ -36,7 +36,7 @@ export const FAMILIARITY_OPTIONS = [
     "Inferred",
     "Niche",
     "Obscure",
-    "Nonsense",
+    "Dialectical",
 ];
 
 export const QUALITY_OPTIONS = [
@@ -48,6 +48,7 @@ export const QUALITY_OPTIONS = [
 ];
 
 export const CROSSWORD_OPTIONS = [
+    "Theme Answer",
     "Contrived",
     "Convenient",
     "Uncommon Derivation",
@@ -89,10 +90,25 @@ export interface ClassifyRow {
     nytValue: string;
 }
 
+export interface ClassifySeed {
+    fillWord: string;
+    displayText?: string;
+    classification?: string;
+    unityBucket?: string;
+    familiarityBucket?: string;
+    qualityBucket?: string;
+    crosswordBucket?: string;
+    unpleasant?: UnpleasantValue;
+    isReviewed?: boolean;
+}
+
 interface ClassifyModalProps {
     fillWords: string[];
     onClose: () => void;
     onSaved?: () => void;
+    onSavedRows?: (rows: ClassifyRow[]) => void;
+    /** Opens the form on these values instead of the raw database row. */
+    seeds?: ClassifySeed[];
 }
 
 function optionsWithCurrent(options: string[], current: string): string[] {
@@ -167,7 +183,29 @@ function makeBlankRow(): ClassifyRow {
     };
 }
 
+function applyClassifySeeds(rows: ClassifyRow[], seeds: ClassifySeed[] | undefined): ClassifyRow[] {
+    if (!seeds || seeds.length === 0) return rows;
+    const byWord = new Map(seeds.map((seed) => [seed.fillWord.trim().toUpperCase(), seed]));
+    return rows.map((row) => {
+        const seed = byWord.get(row.fillWord.trim().toUpperCase());
+        if (!seed) return row;
+        return {
+            ...row,
+            displayText: seed.displayText ?? row.displayText,
+            classification: seed.classification ?? row.classification,
+            unityBucket: seed.unityBucket ?? row.unityBucket,
+            familiarityBucket: seed.familiarityBucket ?? row.familiarityBucket,
+            qualityBucket: seed.qualityBucket ?? row.qualityBucket,
+            crosswordBucket: seed.crosswordBucket ?? row.crosswordBucket,
+            unpleasant: seed.unpleasant ?? row.unpleasant,
+            isReviewed: seed.isReviewed ?? row.isReviewed,
+        };
+    });
+}
+
 function ClassifyModal(props: ClassifyModalProps) {
+    const seedsRef = useRef(props.seeds);
+    seedsRef.current = props.seeds;
     const [rows, setRows] = useState<ClassifyRow[]>([]);
     const [originals, setOriginals] = useState<ClassifyRow[]>([]);
     const [loading, setLoading] = useState(true);
@@ -239,8 +277,9 @@ function ClassifyModal(props: ClassifyModalProps) {
                         nytValue: nytDisplay(match?.nytValue),
                     };
                 });
-                setRows(mapped);
-                setOriginals(mapped.map((row) => ({ ...row })));
+                const seeded = applyClassifySeeds(mapped, seedsRef.current);
+                setRows(seeded);
+                setOriginals(seeded.map((row) => ({ ...row })));
                 setLoading(false);
             })
             .catch((err: Error) => {
@@ -376,6 +415,7 @@ function ClassifyModal(props: ClassifyModalProps) {
             setRows(nextRows);
             setOriginals(nextRows.map((row) => ({ ...row })));
             setStatus(`Saved ${changed.length} ${changed.length === 1 ? "entry" : "entries"}.`);
+            props.onSavedRows?.(nextRows);
             props.onSaved?.();
         } catch (err: any) {
             setError(err.message || String(err));
