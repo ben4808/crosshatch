@@ -48,8 +48,8 @@ const OTHER_CLUE_TYPES = [
 /** A failed clue prompt is retried this many times (so up to 1 + MAX_CLUE_RETRIES attempts). */
 export const MAX_CLUE_RETRIES = 2;
 const CLUE_RETRY_DELAY_MS = 1500;
-/** Model id chal-api routes to Muse Ember at high reasoning effort. */
-export const MUSE_MODEL = "muse-ember";
+/** chal-api routes this to Muse Ember 1.1 at xhigh reasoning effort. */
+export const MUSE_MODEL = "muse-ember-1.1";
 
 /** Show Suggestions draws this many entries from each familiarity bucket, in this order. */
 const SUGGESTION_QUOTAS = [
@@ -1327,7 +1327,7 @@ export async function generateSeedClue(displayText: string, signal?: AbortSignal
     throw lastError instanceof Error ? lastError : new Error("Couldn't generate a seed clue.");
 }
 
-/** Calls chal-api's /makeAICall. Gemini by default; pass a model such as MUSE_MODEL to use it instead. */
+/** Calls chal-api's /makeAICall. Gemini by default; pass MUSE_MODEL for Muse Ember 1.1 xhigh. */
 export async function makeAICall(prompt: string, signal?: AbortSignal, model?: string): Promise<string> {
     const body = await postJson<{ response?: string }>("/makeAICall", model ? { prompt, model } : { prompt }, signal);
     if (!body.response) throw new Error("The AI returned an empty response.");
